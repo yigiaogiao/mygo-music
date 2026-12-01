@@ -493,7 +493,7 @@ func (a *app) nowPlayingCompact(c *ui.Context, tr *music.Track, art *artwork, ac
 		a.npRise(ui.Box(c).Margin(6, 0, 8, 0), 3).Children(func() {
 			a.transport(c, white, accent, 24)
 		})
-		tabs := ui.Row(c).Height(npTabsHeight).Gap(4).AlignItems(ui.Center).ClipX()
+		tabs := ui.Row(c).Height(a.npTabsRowHeight(c)).Gap(4).AlignItems(ui.Center).ClipX()
 		a.npRise(tabs, 0).Children(func() {
 			for _, t := range a.npTabs() {
 				if t.pane == paneStage || t.pane == paneWall {
@@ -534,6 +534,18 @@ func npSideX(w float32) float32 {
 // npTabsHeight is how tall the row of Now Playing's tabs is, for what is
 // under it to start below it.
 const npTabsHeight = 28
+
+// npTabsHeightTouch is how tall the row of tabs is on a phone, where each
+// tab is a finger's target.
+const npTabsHeightTouch = 44
+
+// npTabsRowHeight is how tall the row of tabs is in c.
+func (a *app) npTabsRowHeight(c *ui.Context) float32 {
+	if a.mobile(c) {
+		return npTabsHeightTouch
+	}
+	return npTabsHeight
+}
 
 // npTabsRow is the row of Now Playing's tabs, in the same place for every
 // pane, so that they stay put going from one to another: at the top, level
@@ -680,6 +692,10 @@ func (a *app) stageBar(c *ui.Context, tr *music.Track, art *artwork, accent ui.C
 
 func (a *app) paneTab(c *ui.Context, i int, label string) {
 	b := ui.ButtonBase(c.Key(i)).Padding(6, 14).Radius(999).FocusRing(false).Label(label)
+	if a.mobile(c) {
+		// A whole finger's target, tall enough to press without aiming.
+		b.Height(touchTarget).Padding(0, 16)
+	}
 	bg, fg := ui.Transparent, white.Alpha(0.55)
 	if a.npPane == i {
 		bg, fg = white.Alpha(0.14), white

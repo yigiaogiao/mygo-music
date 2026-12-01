@@ -48,7 +48,7 @@
 也可以让 `lzc-cli` 直接装到已配置的微服：
 
 ```bash
-lzc-cli lpk install lazycat/dist/cloud.lazycat.app.mygomusic-v0.1.49.lpk
+lzc-cli lpk install lazycat/dist/cloud.lazycat.app.mygomusic-v0.1.50.lpk
 ```
 
 （需要先 `lzc-cli box add-by-ssh <用户> <地址>` 并 `lzc-cli box switch` 选中它。）
@@ -124,7 +124,8 @@ lzc-cli lpk install lazycat/dist/cloud.lazycat.app.mygomusic-v0.1.49.lpk
   媒体元素模式下没有 ReplayGain（Gain/Peak 在 `Stream` RPC 的结果里，这里不取），
   音量仍按平方映射到元素音量，听感和原来一致。
 - **手机**：窗口窄于 760px 时侧边栏收进左上角菜单，播放条变紧凑，页面变单列。
-  手机上图标按钮的点击范围向外多留 5px（布局不变），手指更好按。
+  手机上图标按钮的点击范围向外多留 5px（布局不变），小于 44px 的按钮补到 44px；
+  正在播放页的「更多」按钮、页签和菜单行也按 44px 的手指目标放大。
 - **手机后台播放与锁屏控制**：懒猫应用走 HTTP，不是安全上下文，
   `navigator.mediaSession` 不存在；Android 客户端注入的是非标准的
   `window.lzc_media_session`（`setMetadata`/`setPositionState` 收 JSON 字符串，
@@ -168,13 +169,18 @@ lzc-cli lpk install lazycat/dist/cloud.lazycat.app.mygomusic-v0.1.49.lpk
   不只是等数据：连接还在但服务器不响应时也会超时失败并自动重试；已有数据时带
   `Range` 从断点续传（最多 3 次）。重试期间播放条显示「加载失败，正在重试…」，
   和正常的「正在缓冲…」区分开（0.1.44）。
-- **触屏滚动（vendored 补丁）**：上游 MyGo 的 web 后端只认鼠标，触摸拖动不会
-  产生滚动事件，加上画布 `touch-action: none`，手机上内容滚不动。本项目用
-  `go mod vendor` 把 MyGo 放进 `vendor/`，新增
-  `vendor/github.com/egoist/mygo/internal/web/touch.go`，在 `surface.go`
-  里接上指针事件：点按照常派发（按钮、滑块可用），移动超过 8px 后纵向拖动
-  转为 `PointerScroll`（先 `PointerCancel` 防止误点），横向拖动保留按压给
-  进度条并横向滚动，松手后带惯性。升级 MyGo 时先保留这个文件和
+- **触屏滚动与长按菜单（vendored 补丁）**：上游 MyGo 的 web 后端只认鼠标，触摸
+  拖动不会产生滚动事件，加上画布 `touch-action: none`，手机上内容滚不动；也没有
+  长按，手机上无法打开元素自己的菜单。本项目用 `go mod vendor` 把 MyGo 放进
+  `vendor/`，新增 `vendor/github.com/egoist/mygo/internal/web/touch.go`，在
+  `surface.go` 里接上指针事件：点按照常派发（按钮、滑块可用），移动超过 8px 后
+  纵向拖动转为 `PointerScroll`（先 `PointerCancel` 防止误点），横向拖动保留按压
+  给进度条并横向滚动，松手后带惯性。手指停住 500ms 不动时，`hold()` 在手指处
+  合成一次右键按下+抬起（`Button=1`）：元素按桌面右键打开自己的菜单，引擎打开
+  菜单时已清掉这次按压，抬手不会误点歌曲；手指先移动或抬起则什么也不开。浏览器
+  只把长按报成 `contextmenu`，页面并没有系统菜单，所以只能这样补。菜单本身在
+  `menu.go`：`@media (pointer: coarse)` 把行高从 22px 提到 44px、字号 15px，
+  长菜单限制在一屏内并且可以滚动。升级 MyGo 时先保留 `touch.go`、`menu.go` 和
   `surface.go` 里的改动；如果重新 `go mod vendor`，改完要重新应用。
 
 ## 本地开发

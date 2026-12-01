@@ -1,3 +1,4 @@
-- A song's right-click menu now has only Play, Play Next and Add to Playlist; copying a link, downloading, and opening the artist or album page are gone
-- New Play Next: the song goes right after the one playing, and several picked in a row play in that order
-- After the songs put next have played, shuffle goes on with the list the last of them came from: songs added from search results keep shuffling those results, not the old playlist
+- On a phone, a long press on a song opens its menu: Play, Play Next, Add to Playlist
+- Menu rows, the Lyrics and Up Next tabs of Now Playing, and the sidebar items are larger, so a finger can press them
+- Now Playing has its More button back, and it opens the song's menu too
+- A menu taller than the screen is kept on the screen and scrolls

@@ -119,15 +119,20 @@ func playPause(c *ui.Context, b ui.Element, playing bool, size float32) {
 // place, growing into the room around it.
 const touchIconPad = 5
 
+// touchTarget is the least a target a finger presses is, in DIPs.
+const touchTarget = 44
+
 // roundButton is the button of iconButton, without its icon.
 func roundButton(c *ui.Context, size float32, color ui.Color, label string) ui.Element {
 	side := size + 16
 	b := ui.ButtonBase(c).Center().Radius(999).Label(label).TextColor(color)
 	if w, _ := c.Size(); w < mobileBreakpoint {
 		// The extra room shows nothing, so only a finger's aim, and the
-		// margin takes it back out of the layout.
-		side += 2 * touchIconPad
-		b.Margin(-touchIconPad)
+		// margin takes it back out of the layout. Small icons grow to the
+		// 44 DIPs a finger aims at with comfort.
+		pad := max(touchIconPad, (touchTarget-side)/2)
+		side += 2 * pad
+		b.Margin(-pad)
 	}
 	b.Size(side, side)
 	bg := ui.Transparent
@@ -146,6 +151,10 @@ func roundButton(c *ui.Context, size float32, color ui.Color, label string) ui.E
 // pillButton is a rounded button with an icon and a label.
 func pillButton(c *ui.Context, icon *ui.SVG, label string, bg, fg ui.Color) ui.Element {
 	b := ui.ButtonBase(c).Height(36).PaddingX(18).Gap(8).Radius(999).AlignItems(ui.Center).TextColor(fg)
+	if w, _ := c.Size(); w < mobileBreakpoint {
+		// A finger's target, taller than a pointer's.
+		b.Height(touchTarget)
+	}
 	fill := bg
 	if b.Hovered() {
 		fill = bg.Mix(ui.RGB(255, 255, 255), 0.12)

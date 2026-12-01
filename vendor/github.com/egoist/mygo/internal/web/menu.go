@@ -12,7 +12,7 @@ import (
 // menuCSS styles context menus, which the page draws with HTML: browsers
 // show no menus of a page's own.
 const menuCSS = `
-.mygo-menu{position:fixed;z-index:2147483647;min-width:180px;padding:5px;box-sizing:border-box;border-radius:8px;
+.mygo-menu{position:fixed;z-index:2147483647;min-width:180px;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:5px;box-sizing:border-box;border-radius:8px;
 font:13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d1d1f;background:rgba(246,246,246,.96);
 -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 0 0 .5px rgba(0,0,0,.2),0 8px 24px rgba(0,0,0,.18);
 user-select:none;-webkit-user-select:none;cursor:default;outline:none}
@@ -25,6 +25,13 @@ user-select:none;-webkit-user-select:none;cursor:default;outline:none}
 .mygo-menu-item.on>.accel{opacity:.8}
 .mygo-menu-item[aria-disabled=true]{opacity:.35}
 .mygo-menu-separator{height:1px;margin:5px 10px;background:rgba(0,0,0,.12)}
+/* A finger is blunter than a pointer: rows grow to 44px, the smallest
+   target a finger aims at with comfort, and the text with them. */
+@media (pointer:coarse){.mygo-menu{min-width:220px;padding:6px;border-radius:12px;font-size:15px}
+.mygo-menu-item{height:44px;gap:18px;padding:0 14px 0 26px;border-radius:8px}
+.mygo-menu-item[data-checked]::before{left:8px;font-size:14px}
+.mygo-menu-item .subtitle{font-size:12px}
+.mygo-menu-separator{margin:6px 12px}}
 @media (prefers-color-scheme:dark){.mygo-menu{color:#f5f5f7;background:rgba(40,40,42,.96);box-shadow:0 0 0 .5px rgba(255,255,255,.18),0 8px 24px rgba(0,0,0,.4)}
 .mygo-menu-separator{background:rgba(255,255,255,.14)}}
 `

@@ -55,6 +55,10 @@ type surface struct {
 	// touch follows the finger on a touchscreen, which the browser gives
 	// as pointer events (touch.go).
 	touch touchGesture
+	// holdGen counts the fingers rested on the screen; a finger that
+	// rests still opens the menu of what is under it, unless the count
+	// moves past its own first (touch.go).
+	holdGen int
 	// flingGen counts the flings of a lifted finger; one stops when the
 	// count moves past its own, as a finger lands or another fling starts.
 	flingGen int
@@ -214,6 +218,7 @@ func (s *surface) listen() {
 		pointer, pressure := device(e)
 		if pointer == platform.PointerTouch {
 			s.touch.begin(x, y)
+			s.hold()
 		}
 		s.send(platform.SurfaceEvent{Kind: platform.PointerDown, X: x, Y: y, Button: b, Clicks: clicks, Mods: s.mods(e), Pointer: pointer, Pressure: pressure})
 	})

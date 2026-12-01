@@ -320,6 +320,9 @@ func (a *app) settingsSearch(c *ui.Context, p palette) {
 func (a *app) settingsNavItem(c *ui.Context, p palette, sec settingsSection, selected bool) {
 	b := ui.ButtonBase(c.Key(sec.id)).Height(32).PaddingX(9).Gap(9).Radius(8).AlignItems(ui.Center).Justify(ui.Start).
 		FocusRing(false).Label(sec.title)
+	if a.mobile(c) {
+		b.Height(touchTarget)
+	}
 	switch {
 	case selected:
 		b.Background(p.press)

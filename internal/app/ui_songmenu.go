@@ -6,15 +6,10 @@ import (
 	"mygo-music/internal/music"
 )
 
-// songMenu is three dots that open the menu of tr.
+// songMenu is three dots that open the menu of tr. A long press on the song
+// opens it too, so a phone has a way in without the dots.
 func (a *app) songMenu(c *ui.Context, tr *music.Track, size float32, color ui.Color) ui.Element {
 	b := iconButton(c, iconMore, size, color, T("More"))
-	// A phone has no second button to open a menu of its own, and the menu
-	// the system shows over the page is made for a pointer, its rows too
-	// small for a finger and covering what's under it: the dots stay off.
-	if a.mobile(c) {
-		return b.Hidden(true)
-	}
 	b.Menu(a.songItems(tr, "", nil, -1))
 	return b
 }

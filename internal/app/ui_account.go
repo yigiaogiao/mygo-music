@@ -447,6 +447,9 @@ func (a *app) myPlaylists(c *ui.Context, title string, lists []music.Playlist, m
 		pl := &lists[i]
 		selected := a.route.page == pagePlaylist && a.route.id == pl.ID && !a.nowPlaying
 		b := ui.ButtonBase(c.Key(pl.ID)).Height(34).PaddingX(8).Gap(10).Radius(8).AlignItems(ui.Center).Justify(ui.Start).FocusRing(false).Label(pl.Name)
+		if a.mobile(c) {
+			b.Height(touchTarget)
+		}
 		switch {
 		case selected:
 			b.Background(p.press)
@@ -509,6 +512,9 @@ func (a *app) localMusic(c *ui.Context) {
 		pl := &lib.folders[i]
 		selected := a.route.page == pagePlaylist && a.route.id == pl.ID && !a.nowPlaying
 		b := ui.ButtonBase(c.Key(pl.ID)).Height(34).PaddingX(8).Gap(10).Radius(8).AlignItems(ui.Center).Justify(ui.Start).FocusRing(false).Label(pl.Name)
+		if a.mobile(c) {
+			b.Height(touchTarget)
+		}
 		switch {
 		case selected:
 			b.Background(p.press)

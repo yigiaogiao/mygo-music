@@ -2,7 +2,8 @@
 
 // This file is a local patch to the vendored MyGo, not upstream code: the
 // web backend turned pointer events into presses and moves but never into
-// scrolls, so a phone, which has no wheel, could not scroll at all. It is
+// scrolls, so a phone, which has no wheel, could not scroll at all, and it
+// had no long press, so a phone could not open a context menu. It is
 // wired up in surface.go, and both files must be kept when the vendored
 // module is updated.
 
@@ -18,6 +19,10 @@ import (
 // touchSlop is how far a finger may move before its press becomes a
 // drag, in DIPs, as Linux's surface has it.
 const touchSlop = 8
+
+// longPressDelay is how long a finger rests before it opens what the
+// secondary button opens on a pointer: the menu of the element under it.
+const longPressDelay = 500 * time.Millisecond
 
 // touchGesture follows a finger on a touchscreen, which the browser
 // reports as pointer events: the press goes to the content at once, as a
@@ -141,6 +146,30 @@ func (g *touchGesture) end(x, y, t float64, send func(platform.SurfaceEvent) boo
 	}
 	g.active = false
 	return g.pending
+}
+
+// hold has a finger that rests still open the menu of the element under
+// it, as a pointer's secondary button does: a touchscreen has no second
+// button, and its browser reports the press as a contextmenu event only,
+// which no element of the content draws. The press goes as the secondary
+// button's at the finger, so the element opens its menu and the menu
+// takes the press: lifting the finger clicks nothing. A finger that moves
+// or lifts first opens nothing.
+func (s *surface) hold() {
+	s.holdGen++
+	gen := s.holdGen
+	x, y := s.touch.startX, s.touch.startY
+	time.AfterFunc(longPressDelay, func() {
+		s.w.b.sync(func() {
+			g := &s.touch
+			if s.closed || s.holdGen != gen || !g.active || !g.pending || g.scrolling || g.dragging ||
+				math.Hypot(g.x-g.startX, g.y-g.startY) >= touchSlop {
+				return
+			}
+			s.send(platform.SurfaceEvent{Kind: platform.PointerDown, X: x, Y: y, Button: 1, Clicks: 1, Pointer: platform.PointerTouch, Pressure: 1})
+			s.send(platform.SurfaceEvent{Kind: platform.PointerUp, X: x, Y: y, Button: 1, Clicks: 1, Pointer: platform.PointerTouch})
+		})
+	})
 }
 
 // stopFling stops the content a lifted finger left moving.
