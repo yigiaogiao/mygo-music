@@ -588,7 +588,7 @@ func (a *app) trackRow(c *ui.Context, tracks []music.Track, i int, covers bool, 
 	wide := !mobile && w-sidebarWidth > 820 && a.route.page != pageAlbum
 	playing := sameTrack(a.pl.Current(), tr)
 	row := ui.ButtonBase(c.Key(tr.ID)).Height(54).PaddingX(12).Gap(14).Radius(10).AlignItems(ui.Center).FocusRing(false).Label(tr.Name).
-		ContextMenu(a.songItems(tr, pid))
+		ContextMenu(a.songItems(tr, pid, tracks, i))
 	hovered := row.Hovered()
 	bg := ui.Transparent
 	switch {

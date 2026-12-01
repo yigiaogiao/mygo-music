@@ -253,6 +253,7 @@ var zhCN = map[string]string{
 	"Pause":                            "暂停播放",
 	"Play":                             "播放",
 	"Play Mode":                        "播放模式",
+	"Play Next":                        "下一首播放",
 	"Play/Pause":                       "播放/暂停",
 	"Playback":                         "播放",
 	"Playing":                          "正在播放",

@@ -203,7 +203,7 @@ func (a *app) episodeRow(c *ui.Context, d *showData, i int, cur *music.Track) {
 	tr := &d.episodes[i]
 	playing := sameTrack(cur, tr)
 	row := ui.ButtonBase(c).Height(60).PaddingX(12).Gap(14).Radius(8).AlignItems(ui.Center).FocusRing(false).
-		Label(tr.Name).Disabled(tr.Unavailable).ContextMenu(a.songItems(tr, ""))
+		Label(tr.Name).Disabled(tr.Unavailable).ContextMenu(a.songItems(tr, "", d.episodes, i))
 	switch {
 	case playing:
 		row.Background(p.accent.Alpha(0.08))

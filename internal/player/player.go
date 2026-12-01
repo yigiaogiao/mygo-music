@@ -57,6 +57,15 @@ type Player struct {
 	repeat  RepeatMode
 	volume  float64
 
+	// queuedNext are the tracks put next, in the order they were put: they play
+	// before the queue goes on. pool is the list the queue is of, and when
+	// the last of queuedNext came from another list, swapPool has the queue made
+	// that one once they have played, so the random order goes on with what
+	// the listener picked from.
+	queuedNext []music.Track
+	pool       []music.Track
+	swapPool   bool
+
 	// A radio goes on with the tracks its feed gives, as the queue nears
 	// its end, for as long as nothing else is played.
 	radio    string
@@ -208,10 +217,76 @@ func (p *Player) PlayTrack(tracks []music.Track, i int) {
 }
 
 // PlayShuffled replaces the queue with tracks in a random order, any of them
-// first, and plays it with shuffle on.
+// first, and plays it with shuffle on. The order is a uniform shuffle: every
+// one of the tracks has the same chance to come first, and each of the rest
+// the same to come next.
 func (p *Player) PlayShuffled(tracks []music.Track) {
 	p.shuffle = true
 	p.playQueue(tracks, -1, forward)
+}
+
+// PlayNext puts the track at i of tracks right after the one playing, ahead of
+// any put next before it. Once those have played, the random order goes on
+// with tracks, the list it was picked in, rather than the one it was picked
+// out of. With nothing playing, it plays the track from that list.
+func (p *Player) PlayNext(tracks []music.Track, i int) {
+	if i < 0 || i >= len(tracks) {
+		return
+	}
+	if p.track == nil || p.at < 0 {
+		p.PlayTrack(tracks, i)
+		return
+	}
+	if !p.putNext(tracks[i]) {
+		return
+	}
+	// The list the last song put next came from is the one the order goes on
+	// with, so whichever was put last says where.
+	if !sameQueue(p.pool, tracks) {
+		p.pool, p.swapPool = tracks, true
+	}
+	p.queuedNext = append(p.queuedNext, tracks[i])
+}
+
+// putNext puts t after the current track and those put next before it, moving
+// one already in the queue up to there, and reports whether it was put: one
+// already among them stays where it is.
+func (p *Player) putNext(t music.Track) bool {
+	if sameTrack(&t, p.track) {
+		return false // it is the one playing
+	}
+	pos := min(p.at+1+len(p.queuedNext), len(p.order))
+	// Already put next: it plays where it is.
+	for k := p.at + 1; k < pos; k++ {
+		if sameTrack(&p.queue[p.order[k]], &t) {
+			return false
+		}
+	}
+	// Already queued: it moves up to play next.
+	for k := pos; k < len(p.order); k++ {
+		if sameTrack(&p.queue[p.order[k]], &t) {
+			v := p.order[k]
+			copy(p.order[pos+1:k+1], p.order[pos:k])
+			p.order[pos] = v
+			return true
+		}
+	}
+	idx := len(p.queue)
+	p.queue = append(p.queue, t)
+	p.order = append(p.order, 0)
+	copy(p.order[pos+1:], p.order[pos:])
+	p.order[pos] = idx
+	return true
+}
+
+// sameQueue reports whether x and y are one list, not two alike.
+func sameQueue(x, y []music.Track) bool {
+	return len(x) == len(y) && (len(x) == 0 || &x[0] == &y[0])
+}
+
+// sameTrack reports whether x and y are one track: IDs are their source's.
+func sameTrack(x, y *music.Track) bool {
+	return x != nil && y != nil && x.ID == y.ID && x.Source == y.Source
 }
 
 // playQueue plays tracks from start; a start below 0, when shuffled, lets
@@ -223,6 +298,7 @@ func (p *Player) playQueue(tracks []music.Track, start, dir int) {
 	p.endRadio()
 	start = min(start, len(tracks)-1)
 	p.queue = append([]music.Track(nil), tracks...)
+	p.pool, p.queuedNext, p.swapPool = tracks, nil, false
 	p.order = make([]int, len(p.queue))
 	for i := range p.order {
 		p.order[i] = i
@@ -347,6 +423,31 @@ func (p *Player) shuffleOrder(first int) {
 			p.order[0], p.order[i] = p.order[i], p.order[0]
 		}
 	}
+}
+
+// rebuildQueue makes the queue the pool's, cur first, in a random order after
+// it if shuffled, and returns cur's place in it: where a track put next from
+// another list leaves the order to go on with that list.
+func (p *Player) rebuildQueue(cur music.Track) int {
+	type key struct{ source, id string }
+	seen := map[key]bool{{cur.Source, cur.ID}: true}
+	queue := []music.Track{cur}
+	for _, t := range p.pool {
+		if k := (key{t.Source, t.ID}); !seen[k] {
+			seen[k] = true
+			queue = append(queue, t)
+		}
+	}
+	order := make([]int, len(queue))
+	for i := range order {
+		order[i] = i
+	}
+	if p.shuffle {
+		// cur stays first; the rest is shuffled uniformly.
+		rand.Shuffle(len(order)-1, func(i, j int) { i++; j++; order[i], order[j] = order[j], order[i] })
+	}
+	p.queue, p.order = queue, order
+	return 0
 }
 
 func (p *Player) ToggleShuffle() {
@@ -703,6 +804,15 @@ func (p *Player) record() {
 // skipping those that cannot play the way dir goes: skipped of them so far.
 func (p *Player) loadSkipping(at, skipped, dir int, play bool, from time.Duration) {
 	t := p.queue[p.order[at]]
+	// A track put next is this one now. The last of them brings the queue to
+	// the list it was picked in, and the order goes on from there.
+	if len(p.queuedNext) > 0 && sameTrack(&p.queuedNext[0], &t) {
+		p.queuedNext = p.queuedNext[1:]
+		if len(p.queuedNext) == 0 && p.swapPool {
+			p.swapPool = false
+			at = p.rebuildQueue(t)
+		}
+	}
 	src := p.sourceOf(&t)
 	if !p.retrying {
 		// Picked, or gone on to: its failures start over.

@@ -325,3 +325,41 @@ func TestShuffleOrderHead(t *testing.T) {
 		t.Errorf("picked song is at %v", p.order)
 	}
 }
+
+// A song put next plays right after the one playing, in the order the songs
+// were put; once they have all played, the order goes on with the list the
+// last of them was picked in, not the one heard before.
+func TestPlayNextSwitchesList(t *testing.T) {
+	ch := make(chan func(), 64)
+	p := New(func(fn func()) { ch <- fn })
+	p.SetVolume(0)
+	src := picky{ok: map[string]bool{"a1": true, "a2": true, "a3": true, "b1": true, "b2": true, "b3": true}}
+	p.Source = func(string) music.Source { return src }
+	a := []music.Track{{ID: "a1", Source: "s"}, {ID: "a2", Source: "s"}, {ID: "a3", Source: "s"}}
+	b := []music.Track{{ID: "b1", Source: "s"}, {ID: "b2", Source: "s"}, {ID: "b3", Source: "s"}}
+	defer p.stop()
+
+	p.PlayTrack(a, 0)
+	settle(t, ch, p)
+	p.PlayNext(a, 1)
+	p.PlayNext(b, 2)
+
+	p.Next()
+	settle(t, ch, p)
+	if id := p.Current().ID; id != "a2" {
+		t.Fatalf("next went to %s, not the song put next", id)
+	}
+	p.Next()
+	settle(t, ch, p)
+	if id := p.Current().ID; id != "b3" {
+		t.Fatalf("after that went to %s, not the song put next after it", id)
+	}
+	if q := p.Queue(); len(q) != 3 || q[0].ID != "b3" || q[1].ID != "b1" || q[2].ID != "b2" {
+		t.Errorf("the queue is %v, not the list the last song put next was picked in", q)
+	}
+	p.Next()
+	settle(t, ch, p)
+	if id := p.Current().ID; id != "b1" {
+		t.Errorf("after the last song put next, went to %s, not on with its list", id)
+	}
+}
